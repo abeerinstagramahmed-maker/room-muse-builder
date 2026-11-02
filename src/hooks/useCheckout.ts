@@ -4,6 +4,7 @@ import { useAuthContext } from '@/contexts/AuthContext';
 import { useCart } from '@/contexts/CartContext';
 import { useToast } from '@/hooks/use-toast';
 import { useNavigate } from 'react-router-dom';
+import { getFinish } from '@/lib/finishes';
 
 interface CheckoutFormData {
   email: string;
@@ -105,7 +106,9 @@ export function useCheckout() {
 
       // Try Stripe checkout — apply discount proportionally to product line prices
       const stripeItems = items.map((item) => ({
-        name: item.product.name,
+        name: item.selectedFinish
+          ? `${item.product.name} — Finish: ${getFinish(item.selectedFinish)?.label ?? item.selectedFinish}`
+          : item.product.name,
         price: Math.round(item.product.price * discountRatio * 100) / 100,
         quantity: item.quantity,
         image: item.product.images[0] || undefined,
