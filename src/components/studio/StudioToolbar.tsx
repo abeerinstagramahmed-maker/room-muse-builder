@@ -70,21 +70,23 @@ export function StudioToolbar() {
   const clearMeasurements = useStudioStore((s) => s.clearMeasurements);
   const applyTemplate = useStudioStore((s) => s.applyTemplate);
   const furniture = useStudioStore((s) => s.furniture);
-  const { addItem, totalItems } = useCart();
+  const { addItem, addRoomItems, totalItems } = useCart();
   const { data: products = [] } = useStudioProducts();
   const [cartOpen, setCartOpen] = useState(false);
 
-  const roomProducts = furniture
-    .map((f) => products.find((p) => p.id === f.productId))
-    .filter((p): p is NonNullable<typeof p> => Boolean(p));
-  const roomTotal = roomProducts.reduce((sum, p) => sum + p.price, 0);
+  // Each placed piece keeps its own finish, so the same product can appear as
+  // several cart lines (e.g. one walnut chair and one charcoal chair).
+  const roomEntries = furniture
+    .map((f) => ({ product: products.find((p) => p.id === f.productId), finish: f.finish }))
+    .filter((e): e is { product: NonNullable<typeof e.product>; finish?: string } => Boolean(e.product));
+  const roomTotal = roomEntries.reduce((sum, e) => sum + e.product.price, 0);
 
   const buyThisRoom = () => {
-    if (roomProducts.length === 0) {
+    if (roomEntries.length === 0) {
       toast.error('Place some furniture first.');
       return;
     }
-    roomProducts.forEach((p) => addItem(studioProductToProduct(p)));
+    addRoomItems(roomEntries.map((e) => ({ product: studioProductToProduct(e.product), finish: e.finish })));
     setCartOpen(true);
   };
 

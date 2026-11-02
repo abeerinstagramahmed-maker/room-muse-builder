@@ -92,6 +92,9 @@ export function useCheckout() {
         unit_price: item.product.price,
         total_price: Math.round(item.product.price * item.quantity * discountRatio * 100) / 100,
         selected_color: item.selectedColor || null,
+        selected_finish: item.selectedFinish
+          ? (getFinish(item.selectedFinish)?.label ?? item.selectedFinish)
+          : null,
       }));
 
       const { error: itemsError } = await supabase
