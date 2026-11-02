@@ -27,6 +27,8 @@ export interface CartItem {
   product: Product;
   quantity: number;
   selectedColor?: string;
+  /** Finish id from src/lib/finishes.ts chosen on the 3D Studio piece. */
+  selectedFinish?: string;
 }
 
 export interface RoomDesign {

@@ -251,7 +251,7 @@ const Checkout = () => {
               <div className="mt-6 space-y-4">
                 {items.map((item) => (
                   <div
-                    key={`${item.product.id}-${item.selectedColor}`}
+                    key={`${item.product.id}-${item.selectedColor}-${item.selectedFinish}`}
                     className="flex gap-4"
                   >
                     <div className="relative">
@@ -269,6 +269,11 @@ const Checkout = () => {
                       {item.selectedColor && (
                         <p className="text-sm text-muted-foreground">
                           {item.selectedColor}
+                        </p>
+                      )}
+                      {item.selectedFinish && (
+                        <p className="text-sm text-muted-foreground">
+                          Finish: {getFinish(item.selectedFinish)?.label ?? item.selectedFinish}
                         </p>
                       )}
                     </div>

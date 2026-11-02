@@ -175,6 +175,9 @@ const OrderDetail = () => {
                       {item.selected_color && (
                         <p className="text-sm text-muted-foreground">Color: {item.selected_color}</p>
                       )}
+                      {item.selected_finish && (
+                        <p className="text-sm text-muted-foreground">Finish: {item.selected_finish}</p>
+                      )}
                       <p className="text-sm">Qty: {item.quantity}</p>
                     </div>
                     <div className="text-right">

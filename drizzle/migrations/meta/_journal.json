@@ -1,0 +1,13 @@
+{
+  "version": "7",
+  "dialect": "postgresql",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "7",
+      "when": 1793647227151,
+      "tag": "0000_add_order_items_selected_finish",
+      "breakpoints": true
+    }
+  ]
+}

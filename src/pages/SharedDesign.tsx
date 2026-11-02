@@ -124,7 +124,14 @@ export default function SharedDesign() {
                   <ul className="space-y-2">
                     {furniture.map((f, i) => (
                       <li key={f.instanceId ?? i} className="flex items-center justify-between gap-2 text-sm">
-                        <span className="truncate">{f.name ?? 'Item'}</span>
+                        <span className="truncate">
+                          {f.name ?? 'Item'}
+                          {f.finish && (
+                            <span className="text-muted-foreground">
+                              {' '}· {getFinish(f.finish)?.label ?? f.finish}
+                            </span>
+                          )}
+                        </span>
                         {f.productId && (
                           <Link to={`/product/${f.productId}`} className="shrink-0 text-primary hover:underline">
                             <ShoppingBag className="h-4 w-4" />
