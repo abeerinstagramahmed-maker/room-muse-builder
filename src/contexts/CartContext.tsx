@@ -15,9 +15,10 @@ function loadCartFromStorage(): CartItem[] {
 
 interface CartContextType {
   items: CartItem[];
-  addItem: (product: Product, quantity?: number, selectedColor?: string) => void;
-  removeItem: (productId: string) => void;
-  updateQuantity: (productId: string, quantity: number) => void;
+  addItem: (product: Product, quantity?: number, selectedColor?: string, selectedFinish?: string) => void;
+  addRoomItems: (entries: Array<{ product: Product; finish?: string }>) => void;
+  removeItem: (productId: string, selectedColor?: string, selectedFinish?: string) => void;
+  updateQuantity: (productId: string, quantity: number, selectedColor?: string, selectedFinish?: string) => void;
   clearCart: () => void;
   addMultipleItems: (products: Product[]) => void;
   totalItems: number;
@@ -25,6 +26,20 @@ interface CartContextType {
 }
 
 const CartContext = createContext<CartContextType | undefined>(undefined);
+
+/** A cart line is identified by the product plus its chosen options. */
+function sameLine(
+  item: CartItem,
+  productId: string,
+  selectedColor?: string,
+  selectedFinish?: string,
+): boolean {
+  return (
+    item.product.id === productId &&
+    item.selectedColor === selectedColor &&
+    item.selectedFinish === selectedFinish
+  );
+}
 
 export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [items, setItems] = useState<CartItem[]>(loadCartFromStorage);
@@ -35,21 +50,21 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
     localStorage.setItem(CART_STORAGE_KEY, JSON.stringify(items));
   }, [items]);
 
-  const addItem = useCallback((product: Product, quantity = 1, selectedColor?: string) => {
+  const addItem = useCallback((product: Product, quantity = 1, selectedColor?: string, selectedFinish?: string) => {
     setItems(prev => {
-      const existingIndex = prev.findIndex(item => 
-        item.product.id === product.id && item.selectedColor === selectedColor
+      const existingIndex = prev.findIndex(item =>
+        sameLine(item, product.id, selectedColor, selectedFinish)
       );
-      
+
       if (existingIndex > -1) {
         const updated = [...prev];
         updated[existingIndex].quantity += quantity;
         return updated;
       }
-      
-      return [...prev, { product, quantity, selectedColor }];
+
+      return [...prev, { product, quantity, selectedColor, selectedFinish }];
     });
-    
+
     toast({
       title: "Added to cart",
       description: `${product.name} has been added to your cart.`,
@@ -59,40 +74,64 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const addMultipleItems = useCallback((products: Product[]) => {
     setItems(prev => {
       const newItems = [...prev];
-      
+
       products.forEach(product => {
-        const existingIndex = newItems.findIndex(item => item.product.id === product.id);
-        
+        const existingIndex = newItems.findIndex(item => sameLine(item, product.id));
         if (existingIndex > -1) {
           newItems[existingIndex].quantity += 1;
         } else {
           newItems.push({ product, quantity: 1 });
         }
       });
-      
+
       return newItems;
     });
-    
+
     toast({
       title: "Room added to cart",
       description: `${products.length} items have been added to your cart.`,
     });
   }, [toast]);
 
-  const removeItem = useCallback((productId: string) => {
-    setItems(prev => prev.filter(item => item.product.id !== productId));
-    
+  /** Add every piece of a designed room, keeping the finish chosen on each piece. */
+  const addRoomItems = useCallback((entries: Array<{ product: Product; finish?: string }>) => {
+    setItems(prev => {
+      const newItems = [...prev];
+
+      entries.forEach(({ product, finish }) => {
+        const existingIndex = newItems.findIndex(item =>
+          sameLine(item, product.id, undefined, finish)
+        );
+        if (existingIndex > -1) {
+          newItems[existingIndex].quantity += 1;
+        } else {
+          newItems.push({ product, quantity: 1, selectedFinish: finish });
+        }
+      });
+
+      return newItems;
+    });
+
+    toast({
+      title: "Room added to cart",
+      description: `${entries.length} items have been added to your cart.`,
+    });
+  }, [toast]);
+
+  const removeItem = useCallback((productId: string, selectedColor?: string, selectedFinish?: string) => {
+    setItems(prev => prev.filter(item => !sameLine(item, productId, selectedColor, selectedFinish)));
+
     toast({
       title: "Removed from cart",
       description: "Item has been removed from your cart.",
     });
   }, [toast]);
 
-  const updateQuantity = useCallback((productId: string, quantity: number) => {
+  const updateQuantity = useCallback((productId: string, quantity: number, selectedColor?: string, selectedFinish?: string) => {
     if (quantity < 1) return;
-    
-    setItems(prev => prev.map(item => 
-      item.product.id === productId ? { ...item, quantity } : item
+
+    setItems(prev => prev.map(item =>
+      sameLine(item, productId, selectedColor, selectedFinish) ? { ...item, quantity } : item
     ));
   }, []);
 
@@ -107,6 +146,7 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
     <CartContext.Provider value={{
       items,
       addItem,
+      addRoomItems,
       removeItem,
       updateQuantity,
       clearCart,

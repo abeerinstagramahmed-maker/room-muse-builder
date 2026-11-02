@@ -139,6 +139,7 @@ export type Database = {
           product_name: string
           quantity: number
           selected_color: string | null
+          selected_finish: string | null
           total_price: number
           unit_price: number
           vendor: string | null
@@ -154,6 +155,7 @@ export type Database = {
           product_name: string
           quantity?: number
           selected_color?: string | null
+          selected_finish?: string | null
           total_price: number
           unit_price: number
           vendor?: string | null
@@ -169,6 +171,7 @@ export type Database = {
           product_name?: string
           quantity?: number
           selected_color?: string | null
+          selected_finish?: string | null
           total_price?: number
           unit_price?: number
           vendor?: string | null
