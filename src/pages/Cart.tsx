@@ -3,6 +3,7 @@ import { Layout } from '@/components/layout/Layout';
 import { SEOHead } from '@/components/SEOHead';
 import { Button } from '@/components/ui/button';
 import { useCart } from '@/contexts/CartContext';
+import { getFinish } from '@/lib/finishes';
 import { Minus, Plus, Trash2, ShoppingBag, ArrowRight } from 'lucide-react';
 
 const Cart = () => {
@@ -49,7 +50,7 @@ const Cart = () => {
             <div className="space-y-4">
               {items.map((item) => (
                 <div
-                  key={`${item.product.id}-${item.selectedColor}`}
+                  key={`${item.product.id}-${item.selectedColor}-${item.selectedFinish}`}
                   className="flex gap-4 rounded-2xl bg-card p-4 shadow-sm md:gap-6 md:p-6"
                 >
                   {/* Image */}
@@ -76,12 +77,17 @@ const Cart = () => {
                             Color: {item.selectedColor}
                           </p>
                         )}
+                        {item.selectedFinish && (
+                          <p className="text-sm text-muted-foreground">
+                            Finish: {getFinish(item.selectedFinish)?.label ?? item.selectedFinish}
+                          </p>
+                        )}
                         <p className="text-sm text-muted-foreground">
                           {item.product.vendor}
                         </p>
                       </div>
                       <button
-                        onClick={() => removeItem(item.product.id)}
+                        onClick={() => removeItem(item.product.id, item.selectedColor, item.selectedFinish)}
                         className="rounded-lg p-2 text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive"
                       >
                         <Trash2 className="h-4 w-4" />
@@ -92,7 +98,7 @@ const Cart = () => {
                       {/* Quantity */}
                       <div className="flex items-center gap-2 rounded-lg border border-border">
                         <button
-                          onClick={() => updateQuantity(item.product.id, item.quantity - 1)}
+                          onClick={() => updateQuantity(item.product.id, item.quantity - 1, item.selectedColor, item.selectedFinish)}
                           disabled={item.quantity <= 1}
                           className="p-2 transition-colors hover:bg-muted disabled:opacity-50"
                         >
@@ -100,7 +106,7 @@ const Cart = () => {
                         </button>
                         <span className="w-8 text-center font-medium">{item.quantity}</span>
                         <button
-                          onClick={() => updateQuantity(item.product.id, item.quantity + 1)}
+                          onClick={() => updateQuantity(item.product.id, item.quantity + 1, item.selectedColor, item.selectedFinish)}
                           className="p-2 transition-colors hover:bg-muted"
                         >
                           <Plus className="h-4 w-4" />

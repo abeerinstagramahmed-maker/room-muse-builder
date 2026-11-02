@@ -10,6 +10,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { useCart } from '@/contexts/CartContext';
+import { getFinish } from '@/lib/finishes';
 
 interface Props {
   open: boolean;
@@ -39,7 +40,7 @@ export function CartDrawer({ open, onOpenChange }: Props) {
             <div className="space-y-3 py-2">
               {items.map((item) => (
                 <div
-                  key={`${item.product.id}-${item.selectedColor ?? ''}`}
+                  key={`${item.product.id}-${item.selectedColor ?? ''}-${item.selectedFinish ?? ''}`}
                   className="flex gap-3 rounded-lg border p-2"
                 >
                   <div className="h-16 w-16 shrink-0 overflow-hidden rounded-md bg-muted">
@@ -57,13 +58,18 @@ export function CartDrawer({ open, onOpenChange }: Props) {
                     <p className="text-sm text-muted-foreground">
                       ${item.product.price.toFixed(2)}
                     </p>
+                    {item.selectedFinish && (
+                      <p className="text-xs text-muted-foreground">
+                        Finish: {getFinish(item.selectedFinish)?.label ?? item.selectedFinish}
+                      </p>
+                    )}
                     <div className="mt-auto flex items-center gap-1">
                       <Button
                         variant="outline"
                         size="icon"
                         className="h-6 w-6"
                         onClick={() =>
-                          updateQuantity(item.product.id, item.quantity - 1)
+                          updateQuantity(item.product.id, item.quantity - 1, item.selectedColor, item.selectedFinish)
                         }
                       >
                         <Minus className="h-3 w-3" />
@@ -74,7 +80,7 @@ export function CartDrawer({ open, onOpenChange }: Props) {
                         size="icon"
                         className="h-6 w-6"
                         onClick={() =>
-                          updateQuantity(item.product.id, item.quantity + 1)
+                          updateQuantity(item.product.id, item.quantity + 1, item.selectedColor, item.selectedFinish)
                         }
                       >
                         <Plus className="h-3 w-3" />
@@ -83,7 +89,7 @@ export function CartDrawer({ open, onOpenChange }: Props) {
                         variant="ghost"
                         size="icon"
                         className="ml-auto h-6 w-6 text-destructive"
-                        onClick={() => removeItem(item.product.id)}
+                        onClick={() => removeItem(item.product.id, item.selectedColor, item.selectedFinish)}
                       >
                         <Trash2 className="h-3 w-3" />
                       </Button>
