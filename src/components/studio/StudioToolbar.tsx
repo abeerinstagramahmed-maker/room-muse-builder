@@ -76,9 +76,10 @@ export function StudioToolbar() {
 
   // Each placed piece keeps its own finish, so the same product can appear as
   // several cart lines (e.g. one walnut chair and one charcoal chair).
-  const roomEntries = furniture
-    .map((f) => ({ product: products.find((p) => p.id === f.productId), finish: f.finish }))
-    .filter((e): e is { product: StudioProduct; finish?: string } => Boolean(e.product));
+  const roomEntries = furniture.flatMap((f) => {
+    const product = products.find((p) => p.id === f.productId);
+    return product ? [{ product, finish: f.finish }] : [];
+  });
   const roomTotal = roomEntries.reduce((sum, e) => sum + e.product.price, 0);
 
   const buyThisRoom = () => {
