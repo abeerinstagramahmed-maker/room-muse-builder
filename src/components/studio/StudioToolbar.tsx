@@ -78,7 +78,7 @@ export function StudioToolbar() {
   // several cart lines (e.g. one walnut chair and one charcoal chair).
   const roomEntries = furniture
     .map((f) => ({ product: products.find((p) => p.id === f.productId), finish: f.finish }))
-    .filter((e): e is { product: NonNullable<typeof e.product>; finish?: string } => Boolean(e.product));
+    .filter((e): e is { product: StudioProduct; finish?: string } => Boolean(e.product));
   const roomTotal = roomEntries.reduce((sum, e) => sum + e.product.price, 0);
 
   const buyThisRoom = () => {
