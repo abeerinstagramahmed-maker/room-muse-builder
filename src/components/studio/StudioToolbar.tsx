@@ -37,7 +37,7 @@ import {
 import { Separator } from '@/components/ui/separator';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { useStudioStore } from '@/stores/studioStore';
-import { useSavedScenes } from '@/hooks/useSavedScenes';
+import { useSavedScenes, type SavedScene } from '@/hooks/useSavedScenes';
 import { useAuth } from '@/hooks/useAuth';
 import { ROOM_TEMPLATES } from '@/lib/roomTemplates';
 import { supabase } from '@/integrations/supabase/client';
@@ -70,7 +70,7 @@ export function StudioToolbar() {
   const clearMeasurements = useStudioStore((s) => s.clearMeasurements);
   const applyTemplate = useStudioStore((s) => s.applyTemplate);
   const furniture = useStudioStore((s) => s.furniture);
-  const { addItem, addRoomItems, totalItems } = useCart();
+  const { addRoomItems, totalItems } = useCart();
   const { data: products = [] } = useStudioProducts();
   const [cartOpen, setCartOpen] = useState(false);
 
@@ -139,6 +139,28 @@ export function StudioToolbar() {
     window.open(urls[network], '_blank', 'noopener,width=600,height=500');
   };
 
+
+  const [sceneShareUrl, setSceneShareUrl] = useState<string | null>(null);
+  const [sceneShareName, setSceneShareName] = useState('');
+
+  /** Create a public preview link for one saved scene. */
+  const shareSavedScene = async (scene: SavedScene) => {
+    if (!user) return;
+    const token = (crypto.randomUUID?.() ?? `${Date.now()}-${Math.random().toString(36).slice(2)}`).replace(/-/g, '').slice(0, 16);
+    const { error } = await supabase.from('shared_designs').insert({
+      user_id: user.id,
+      scene_data: scene.scene_data as never,
+      title: scene.name,
+      share_token: token,
+      is_public: true,
+    });
+    if (error) {
+      toast.error('Could not create the share link.');
+      return;
+    }
+    setSceneShareName(scene.name);
+    setSceneShareUrl(`${window.location.origin}/shared/${token}`);
+  };
 
   const handleSave = async () => {
     if (!sceneName.trim()) return;
@@ -550,6 +572,15 @@ export function StudioToolbar() {
                       <Trash2 className="h-4 w-4" />
                     </Button>
                     <Button
+                      size="icon"
+                      variant="ghost"
+                      className="h-8 w-8"
+                      title="Share this scene with a link"
+                      onClick={() => shareSavedScene(scene)}
+                    >
+                      <Share2 className="h-4 w-4" />
+                    </Button>
+                    <Button
                       size="sm"
                       onClick={() => {
                         loadScene(scene.scene_data);
@@ -564,6 +595,39 @@ export function StudioToolbar() {
               ))}
             </div>
           </ScrollArea>
+        </DialogContent>
+      </Dialog>
+
+      {/* Saved scene share-link dialog */}
+      <Dialog open={Boolean(sceneShareUrl)} onOpenChange={(open) => !open && setSceneShareUrl(null)}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Share “{sceneShareName}”</DialogTitle>
+            <DialogDescription>
+              Anyone with this link can preview the room in 3D — no account needed.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="flex gap-2">
+            <Input readOnly value={sceneShareUrl ?? ''} />
+            <Button
+              size="icon"
+              onClick={() => {
+                navigator.clipboard.writeText(sceneShareUrl ?? '');
+                toast.success('Link copied!');
+              }}
+            >
+              <Copy className="h-4 w-4" />
+            </Button>
+          </div>
+          <DialogFooter>
+            <Button
+              variant="outline"
+              onClick={() => window.open(sceneShareUrl ?? '', '_blank', 'noopener')}
+            >
+              Preview
+            </Button>
+            <Button onClick={() => setSceneShareUrl(null)}>Done</Button>
+          </DialogFooter>
         </DialogContent>
       </Dialog>
     </div>
