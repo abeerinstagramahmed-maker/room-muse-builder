@@ -16,3 +16,7 @@
 - [x] Finish swatches (fabric/wood/metal) saved with the scene and shown in the shopping list.
 - [x] Align to nearest wall + magnetic center alignment guides.
 - [ ] Signed-in visual check. Blocker: preview sign-in needed.
+# Finish + sharing round
+- [x] Selected furniture finish travels through cart, checkout, order record and confirmation email.
+- [x] Saved scenes share a public preview link from the Load Scene dialog (/shared/:token).
+- [ ] Signed-in check of checkout finish lines, Buy This Room finishes and the saved-scene share button. Blocker: preview sign-in required.

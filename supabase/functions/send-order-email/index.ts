@@ -143,7 +143,7 @@ function buildEmailContent(
           ${item.product_image ? `<img src="${item.product_image}" alt="${item.product_name}" style="width: 60px; height: 60px; border-radius: 8px; object-fit: cover;" />` : ''}
           <div>
             <strong>${item.product_name}</strong>
-            <br /><span style="color: #666;">Qty: ${item.quantity}${item.selected_color ? ` &middot; ${item.selected_color}` : ''}</span>
+            <br /><span style="color: #666;">Qty: ${item.quantity}${item.selected_color ? ` &middot; ${item.selected_color}` : ''}${item.selected_finish ? ` &middot; Finish: ${item.selected_finish}` : ''}</span>
           </div>
         </div>
       </td>

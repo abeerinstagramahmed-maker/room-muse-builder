@@ -7,6 +7,7 @@ import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Loader2, Copy, ShoppingBag } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
+import { getFinish } from '@/lib/finishes';
 import { SceneViewer } from '@/components/studio/SceneViewer';
 import { useStudioStore } from '@/stores/studioStore';
 import { useAuth } from '@/hooks/useAuth';
