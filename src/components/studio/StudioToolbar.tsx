@@ -42,7 +42,7 @@ import { useAuth } from '@/hooks/useAuth';
 import { ROOM_TEMPLATES } from '@/lib/roomTemplates';
 import { supabase } from '@/integrations/supabase/client';
 import { useCart } from '@/contexts/CartContext';
-import { useStudioProducts } from '@/hooks/useStudioProducts';
+import { useStudioProducts, type StudioProduct } from '@/hooks/useStudioProducts';
 import { studioProductToProduct } from '@/lib/studioCart';
 import { buildFloorPlanSVG, buildShoppingListCSV, downloadTextFile, printFloorPlanPDF } from '@/lib/floorPlan';
 import { CartDrawer } from '@/components/studio/CartDrawer';
