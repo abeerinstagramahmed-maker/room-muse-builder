@@ -18,6 +18,12 @@ const OrderConfirmation = () => {
     const fetchOrder = async () => {
       if (orderId) {
         const orderData = await getOrderById(orderId);
+        if (orderData) {
+          window.__lovableEvents?.track?.("project.checkout_completed", {
+            item_count: orderData.items?.length ?? 0,
+            total: orderData.total,
+          });
+        }
         setOrder(orderData);
       }
       setLoading(false);

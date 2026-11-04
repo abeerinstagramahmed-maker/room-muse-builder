@@ -1,0 +1,101 @@
+{
+  "schema_version": 1,
+  "events": {
+    "project.add_to_cart": {
+      "event_schema_version": 1,
+      "description": "A shopper added a single product to the cart from the catalog or a product page.",
+      "privacy": {
+        "contains_pii": false,
+        "purpose": "product_analytics"
+      },
+      "properties_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "product_id",
+          "quantity"
+        ],
+        "properties": {
+          "product_id": {
+            "type": "string"
+          },
+          "quantity": {
+            "type": "number"
+          }
+        }
+      }
+    },
+    "project.checkout_completed": {
+      "event_schema_version": 1,
+      "description": "A shopper reached the order confirmation page after checkout and their order was found.",
+      "privacy": {
+        "contains_pii": false,
+        "purpose": "product_analytics"
+      },
+      "properties_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "item_count",
+          "total"
+        ],
+        "properties": {
+          "item_count": {
+            "type": "number"
+          },
+          "total": {
+            "type": "number"
+          }
+        }
+      }
+    },
+    "project.room_add_to_cart": {
+      "event_schema_version": 1,
+      "description": "A shopper added a full designed room (all placed pieces) to the cart in one action.",
+      "privacy": {
+        "contains_pii": false,
+        "purpose": "product_analytics"
+      },
+      "properties_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "item_count"
+        ],
+        "properties": {
+          "item_count": {
+            "type": "number"
+          }
+        }
+      }
+    },
+    "project.room_design_shared": {
+      "event_schema_version": 1,
+      "description": "A shopper created a public share link for a room design, from the studio or a saved scene.",
+      "privacy": {
+        "contains_pii": false,
+        "purpose": "product_analytics"
+      },
+      "properties_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "source",
+          "items"
+        ],
+        "properties": {
+          "source": {
+            "type": "string",
+            "enum": [
+              "studio",
+              "saved_scene"
+            ]
+          },
+          "items": {
+            "type": "number"
+          }
+        }
+      }
+    }
+  }
+}
