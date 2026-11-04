@@ -65,6 +65,8 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
       return [...prev, { product, quantity, selectedColor, selectedFinish }];
     });
 
+    window.__lovableEvents?.track?.("project.add_to_cart", { product_id: product.id, quantity });
+
     toast({
       title: "Added to cart",
       description: `${product.name} has been added to your cart.`,
@@ -86,6 +88,8 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
       return newItems;
     });
+
+    window.__lovableEvents?.track?.("project.room_add_to_cart", { item_count: products.length });
 
     toast({
       title: "Room added to cart",
@@ -111,6 +115,8 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
       return newItems;
     });
+
+    window.__lovableEvents?.track?.("project.room_add_to_cart", { item_count: entries.length });
 
     toast({
       title: "Room added to cart",

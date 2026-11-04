@@ -126,6 +126,7 @@ export function StudioToolbar() {
       return;
     }
     setShareUrl(`${window.location.origin}/shared/${token}`);
+    window.__lovableEvents?.track?.("project.room_design_shared", { source: 'studio', items: serialize().furniture.length });
   };
 
   const socialShare = (network: 'twitter' | 'facebook' | 'pinterest') => {
@@ -161,6 +162,7 @@ export function StudioToolbar() {
     }
     setSceneShareName(scene.name);
     setSceneShareUrl(`${window.location.origin}/shared/${token}`);
+    window.__lovableEvents?.track?.("project.room_design_shared", { source: 'saved_scene', items: scene.scene_data.furniture.length });
   };
 
   const handleSave = async () => {
