@@ -19,6 +19,34 @@ import { CameraView } from '@/lib/studioCamera';
 
 export type TransformMode = 'translate' | 'rotate';
 
+/** Screenshot capture options: supersample > 1 renders at a higher pixel ratio; returnDataUrl skips the download. */
+export interface CaptureOptions {
+  supersample?: number;
+  returnDataUrl?: boolean;
+}
+
+const BUDGET_KEY = 'roomly:studio-budget';
+
+/** Persists the budget target so the gauge survives reloads. */
+function readStoredBudget(): number | null {
+  try {
+    const raw = localStorage.getItem(BUDGET_KEY);
+    const v = raw ? Number(raw) : NaN;
+    return Number.isFinite(v) && v > 0 ? v : null;
+  } catch {
+    return null;
+  }
+}
+
+function writeStoredBudget(budget: number | null) {
+  try {
+    if (budget === null) localStorage.removeItem(BUDGET_KEY);
+    else localStorage.setItem(BUDGET_KEY, String(budget));
+  } catch {
+    // storage unavailable — keep the in-memory value only
+  }
+}
+
 export interface Measurement {
   id: string;
   a: [number, number, number];
