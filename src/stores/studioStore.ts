@@ -173,7 +173,7 @@ interface StudioState {
   redo: () => void;
 
   requestCameraReset: () => void;
-  registerCapture: (fn: (() => void) | null) => void;
+  registerCapture: (fn: ((opts?: CaptureOptions) => string | void) | null) => void;
 
   addOpening: (o: Omit<WallOpening, 'id'>) => void;
   updateOpening: (id: string, patch: Partial<WallOpening>) => void;
