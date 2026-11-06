@@ -7,6 +7,7 @@ import { Room } from './Room';
 import { DropBridge } from './DropBridge';
 import { FurnitureItem } from './FurnitureItem';
 import { MeasurementLayer } from './MeasurementLayer';
+import { AuditMarkers } from './AuditPanel';
 import { DimensionLabels } from './DimensionLabels';
 import { useStudioStore } from '@/stores/studioStore';
 import { getLighting } from '@/lib/studioConstants';
