@@ -113,9 +113,14 @@ function ScreenshotBridge() {
   const register = useStudioStore((s) => s.registerCapture);
 
   useEffect(() => {
-    register(() => {
+    register((opts) => {
+      const ss = opts?.supersample ?? 0;
+      const prev = gl.getPixelRatio();
+      if (ss > prev) gl.setPixelRatio(ss);
       gl.render(scene, camera);
       const dataUrl = gl.domElement.toDataURL('image/png');
+      if (ss > prev) gl.setPixelRatio(prev);
+      if (opts?.returnDataUrl) return dataUrl;
       const link = document.createElement('a');
       link.download = `room-design-${Date.now()}.png`;
       link.href = dataUrl;
@@ -194,6 +199,7 @@ export function RoomEditor() {
       <ContactShadows position={[0, 0.015, 0]} scale={Math.max(room.width, room.depth) + 4} opacity={0.45} blur={2.4} far={6} resolution={512} />
       <DropBridge />
       <MeasurementLayer />
+      <AuditMarkers />
       <DimensionLabels />
 
 

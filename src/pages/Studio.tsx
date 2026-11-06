@@ -9,6 +9,7 @@ import { PropertiesSidebar, PropertiesSection } from '@/components/studio/Proper
 import { RoomEditor } from '@/components/studio/RoomEditor';
 import { Drawer, DrawerContent, DrawerTitle, DrawerClose } from '@/components/ui/drawer';
 import { CameraDock, WalkPad } from '@/components/studio/CameraDock';
+import { AuditPanel } from '@/components/studio/AuditPanel';
 import { Button } from '@/components/ui/button';
 import { useStudioShortcuts } from '@/hooks/useStudioShortcuts';
 import { useIsMobile } from '@/hooks/use-mobile';
