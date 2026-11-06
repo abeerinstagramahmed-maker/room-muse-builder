@@ -68,6 +68,7 @@ const Studio = () => {
           </div>
           <WalkPad />
           <CameraDock onEditRoom={() => openProperties('room')} onMaterials={() => openProperties('materials')} />
+          <AuditPanel />
           {!isMobile && catalogOpen && <section aria-label="Catalog drawer" className="absolute bottom-24 left-4 top-20 z-20 flex w-80 flex-col overflow-hidden rounded-lg bg-card shadow-elevated">
             <div className="flex items-center justify-between px-4 pt-2"><span className="text-xs text-muted-foreground">Furnish your room</span><Button variant="ghost" size="icon" aria-label="Close catalog" onClick={() => setCatalogOpen(false)}><X /></Button></div>
             <CatalogSidebar />
