@@ -19,6 +19,34 @@ import { CameraView } from '@/lib/studioCamera';
 
 export type TransformMode = 'translate' | 'rotate';
 
+/** Screenshot capture options: supersample > 1 renders at a higher pixel ratio; returnDataUrl skips the download. */
+export interface CaptureOptions {
+  supersample?: number;
+  returnDataUrl?: boolean;
+}
+
+const BUDGET_KEY = 'roomly:studio-budget';
+
+/** Persists the budget target so the gauge survives reloads. */
+function readStoredBudget(): number | null {
+  try {
+    const raw = localStorage.getItem(BUDGET_KEY);
+    const v = raw ? Number(raw) : NaN;
+    return Number.isFinite(v) && v > 0 ? v : null;
+  } catch {
+    return null;
+  }
+}
+
+function writeStoredBudget(budget: number | null) {
+  try {
+    if (budget === null) localStorage.removeItem(BUDGET_KEY);
+    else localStorage.setItem(BUDGET_KEY, String(budget));
+  } catch {
+    // storage unavailable — keep the in-memory value only
+  }
+}
+
 export interface Measurement {
   id: string;
   a: [number, number, number];
@@ -101,8 +129,14 @@ interface StudioState {
   cameraResetToken: number;
   cameraView: CameraView;
   setCameraView: (view: CameraView) => void;
+  /** Optional budget target for the live room gauge (set in the Budget popover). */
+  budget: number | null;
+  setBudget: (budget: number | null) => void;
+  /** Whether the layout clearance audit ("Check Layout") is active. */
+  auditEnabled: boolean;
+  toggleAudit: () => void;
   /** Resolver supplied by the canvas for screenshot capture. */
-  captureScreenshot: (() => void) | null;
+  captureScreenshot: ((opts?: CaptureOptions) => string | void) | null;
 
   /** Undo/redo history stacks. */
   past: SceneSnapshot[];
@@ -139,7 +173,7 @@ interface StudioState {
   redo: () => void;
 
   requestCameraReset: () => void;
-  registerCapture: (fn: (() => void) | null) => void;
+  registerCapture: (fn: ((opts?: CaptureOptions) => string | void) | null) => void;
 
   addOpening: (o: Omit<WallOpening, 'id'>) => void;
   updateOpening: (id: string, patch: Partial<WallOpening>) => void;
@@ -208,6 +242,13 @@ export const useStudioStore = create<StudioState>((set, get) => {
     cameraResetToken: 0,
     cameraView: 'dollhouse',
     setCameraView: (cameraView) => set((s) => ({ cameraView, cameraResetToken: s.cameraResetToken + 1 })),
+    budget: readStoredBudget(),
+    setBudget: (budget) => {
+      writeStoredBudget(budget);
+      set({ budget });
+    },
+    auditEnabled: false,
+    toggleAudit: () => set((s) => ({ auditEnabled: !s.auditEnabled })),
     captureScreenshot: null,
     past: [],
     future: [],

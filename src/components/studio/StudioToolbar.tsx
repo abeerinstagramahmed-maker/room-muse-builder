@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import {
   FilePlus2,
   Save,
@@ -22,6 +22,10 @@ import {
   LayoutTemplate,
   ShoppingCart,
   Sofa,
+  ScanSearch,
+  BookImage,
+  ImageDown,
+  ShieldCheck,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -45,7 +49,12 @@ import { useCart } from '@/contexts/CartContext';
 import { useStudioProducts } from '@/hooks/useStudioProducts';
 import { studioProductToProduct } from '@/lib/studioCart';
 import { buildFloorPlanSVG, buildShoppingListCSV, downloadTextFile, printFloorPlanPDF } from '@/lib/floorPlan';
+import { auditLayout } from '@/lib/clearanceAudit';
+import { buildLookbookCard, LookbookEntry } from '@/lib/lookbook';
+import { getFinish } from '@/lib/finishes';
+import { getFlooring } from '@/lib/studioConstants';
 import { CartDrawer } from '@/components/studio/CartDrawer';
+import { BudgetChip } from '@/components/studio/BudgetChip';
 import { toast } from 'sonner';
 
 export function StudioToolbar() {
@@ -78,9 +87,22 @@ export function StudioToolbar() {
   // several cart lines (e.g. one walnut chair and one charcoal chair).
   const roomEntries = furniture.flatMap((f) => {
     const product = products.find((p) => p.id === f.productId);
-    return product ? [{ product, finish: f.finish }] : [];
+    return product ? [{ instanceId: f.instanceId, product, finish: f.finish }] : [];
   });
   const roomTotal = roomEntries.reduce((sum, e) => sum + e.product.price, 0);
+
+  // Layout clearance audit ("Check My Layout")
+  const auditEnabled = useStudioStore((s) => s.auditEnabled);
+  const toggleAudit = useStudioStore((s) => s.toggleAudit);
+  const openings = useStudioStore((s) => s.openings);
+  const rugs = useStudioStore((s) => s.rugs);
+  const room = useStudioStore((s) => s.room);
+  const wallColors = useStudioStore((s) => s.wallColors);
+  const flooringId = useStudioStore((s) => s.flooringId);
+  const auditIssues = useMemo(
+    () => (auditEnabled ? auditLayout(furniture, openings, room) : []),
+    [auditEnabled, furniture, openings, room],
+  );
 
   const buyThisRoom = () => {
     if (roomEntries.length === 0) {

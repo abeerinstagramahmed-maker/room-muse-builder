@@ -8,6 +8,7 @@ import { clampToFloor } from '@/lib/roomLayout';
 import { resolveModelUrl } from '@/lib/curatedModels';
 import { getFinish } from '@/lib/finishes';
 import { snapToNeighbors } from '@/lib/placement';
+import { FloatingHUD } from './FloatingHUD';
 
 interface Props {
   item: PlacedFurniture;
@@ -128,6 +129,7 @@ export function FurnitureItem({ item }: Props) {
           <meshBasicMaterial color="#ef4444" transparent opacity={0.18} depthWrite={false} />
         </mesh>
       )}
+      {isSelected && <FloatingHUD item={item} />}
     </group>
   );
 
