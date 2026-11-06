@@ -129,8 +129,14 @@ interface StudioState {
   cameraResetToken: number;
   cameraView: CameraView;
   setCameraView: (view: CameraView) => void;
+  /** Optional budget target for the live room gauge (set in the Budget popover). */
+  budget: number | null;
+  setBudget: (budget: number | null) => void;
+  /** Whether the layout clearance audit ("Check Layout") is active. */
+  auditEnabled: boolean;
+  toggleAudit: () => void;
   /** Resolver supplied by the canvas for screenshot capture. */
-  captureScreenshot: (() => void) | null;
+  captureScreenshot: ((opts?: CaptureOptions) => string | void) | null;
 
   /** Undo/redo history stacks. */
   past: SceneSnapshot[];
@@ -236,6 +242,13 @@ export const useStudioStore = create<StudioState>((set, get) => {
     cameraResetToken: 0,
     cameraView: 'dollhouse',
     setCameraView: (cameraView) => set((s) => ({ cameraView, cameraResetToken: s.cameraResetToken + 1 })),
+    budget: readStoredBudget(),
+    setBudget: (budget) => {
+      writeStoredBudget(budget);
+      set({ budget });
+    },
+    auditEnabled: false,
+    toggleAudit: () => set((s) => ({ auditEnabled: !s.auditEnabled })),
     captureScreenshot: null,
     past: [],
     future: [],
