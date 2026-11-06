@@ -93,8 +93,8 @@ describe('auditLayout', () => {
 
   it('only flags tall furniture blocking a window above the sill', () => {
     const win: WallOpening = { id: 'w1', type: 'window', wall: 'north', offset: 0, width: 4, height: 4, sill: 3 };
-    const tall = item({ name: 'Bookcase', category: 'Storage', position: [0, 0, -4.5], size: [3, 6, 1.5] });
-    const low = item({ name: 'Sofa', category: 'Sofa', position: [0, 0, -4.5], size: [4, 2.5, 3] });
+    const tall = item({ name: 'Bookcase', category: 'Storage', position: [0, 0, -5.2], size: [3, 6, 1.5] });
+    const low = item({ name: 'Sofa', category: 'Sofa', position: [0, 0, -5.2], size: [4, 2.5, 3] });
     expect(auditLayout([tall], [win], ROOM).filter((i) => i.kind === 'window')).toHaveLength(1);
     expect(auditLayout([low], [win], ROOM).filter((i) => i.kind === 'window')).toHaveLength(0);
   });
