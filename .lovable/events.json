@@ -49,6 +49,78 @@
         }
       }
     },
+    "project.lookbook_captured": {
+      "event_schema_version": 1,
+      "description": "A shopper successfully generated a lookbook card from the current room design.",
+      "privacy": {
+        "contains_pii": false,
+        "purpose": "product_analytics"
+      },
+      "properties_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "item_count"
+        ],
+        "properties": {
+          "item_count": {
+            "type": "number"
+          }
+        }
+      }
+    },
+    "project.lookbook_downloaded": {
+      "event_schema_version": 1,
+      "description": "A shopper downloaded the generated lookbook card as a PNG image.",
+      "privacy": {
+        "contains_pii": false,
+        "purpose": "product_analytics"
+      },
+      "properties_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "item_count"
+        ],
+        "properties": {
+          "item_count": {
+            "type": "number"
+          }
+        }
+      }
+    },
+    "project.lookbook_qr_opened": {
+      "event_schema_version": 1,
+      "description": "A visitor opened a shared room design from the QR code embedded in a lookbook card.",
+      "privacy": {
+        "contains_pii": false,
+        "purpose": "product_analytics"
+      },
+      "properties_schema": {
+        "type": "object",
+        "additionalProperties": false
+      }
+    },
+    "project.lookbook_share_link_copied": {
+      "event_schema_version": 1,
+      "description": "A shopper successfully copied the lookbook share link.",
+      "privacy": {
+        "contains_pii": false,
+        "purpose": "product_analytics"
+      },
+      "properties_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "item_count"
+        ],
+        "properties": {
+          "item_count": {
+            "type": "number"
+          }
+        }
+      }
+    },
     "project.room_add_to_cart": {
       "event_schema_version": 1,
       "description": "A shopper added a full designed room (all placed pieces) to the cart in one action.",
