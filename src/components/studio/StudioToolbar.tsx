@@ -231,15 +231,37 @@ export function StudioToolbar() {
       }));
       const card = await buildLookbookCard({
         hero, title: 'My Room Design', room, wallColors, flooringColor: getFlooring(flooringId).color,
-        rugColors: rugs.map((r) => r.color), furniture, entries, shareUrl: url,
+        rugColors: rugs.map((r) => r.color), furniture, entries,
+        shareUrl: url ? (() => { const qrUrl = new URL(url); qrUrl.searchParams.set('source', 'lookbook_qr'); return qrUrl.toString(); })() : null,
       });
       setLookbookUrl(card);
+      window.__lovableEvents?.track?.('project.lookbook_captured', { item_count: entries.length });
     } catch {
       toast.error('Could not build the lookbook card.');
       setLookbookOpen(false);
     } finally {
       setLookbookBusy(false);
     }
+  };
+
+  const handleCopyLookbookShare = async () => {
+    if (!lookbookShare) return;
+    try {
+      await navigator.clipboard.writeText(lookbookShare);
+      window.__lovableEvents?.track?.('project.lookbook_share_link_copied', { item_count: roomEntries.length });
+      toast.success('Link copied!');
+    } catch {
+      toast.error('Could not copy the share link.');
+    }
+  };
+
+  const handleDownloadLookbook = () => {
+    if (!lookbookUrl) return;
+    const anchor = document.createElement('a');
+    anchor.download = `lookbook-${Date.now()}.png`;
+    anchor.href = lookbookUrl;
+    anchor.click();
+    window.__lovableEvents?.track?.('project.lookbook_downloaded', { item_count: roomEntries.length });
   };
 
   const handleFloorPlan = () => {
@@ -465,13 +487,13 @@ export function StudioToolbar() {
               variant="outline"
               disabled={!lookbookShare}
               title={lookbookShare ? undefined : 'Sign in to create a share link'}
-              onClick={() => { if (lookbookShare) { navigator.clipboard.writeText(lookbookShare); toast.success('Link copied!'); } }}
+              onClick={handleCopyLookbookShare}
             >
               <Copy className="mr-1.5 h-4 w-4" /> Copy Share Link
             </Button>
             <Button
               disabled={!lookbookUrl}
-              onClick={() => { const a = document.createElement('a'); a.download = `lookbook-${Date.now()}.png`; a.href = lookbookUrl!; a.click(); }}
+              onClick={handleDownloadLookbook}
             >
               <ImageDown className="mr-1.5 h-4 w-4" /> Download Image (PNG)
             </Button>
