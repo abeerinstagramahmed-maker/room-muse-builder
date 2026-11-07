@@ -44,7 +44,7 @@ describe('deriveScenePalette', () => {
   });
 
   it('caps the palette and skips unknown finishes', () => {
-    const palette = deriveScenePalette(WALLS, '#c49a6c', [], [item('not-a-finish')], 4);
-    expect(palette).toHaveLength(4);
+    expect(deriveScenePalette(WALLS, '#c49a6c', [], [item('not-a-finish')])).toHaveLength(3);
+    expect(deriveScenePalette(WALLS, '#c49a6c', ['#111111', '#222222'], [], 4)).toHaveLength(4);
   });
 });

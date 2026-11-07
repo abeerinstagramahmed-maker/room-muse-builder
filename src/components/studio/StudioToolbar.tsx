@@ -203,6 +203,45 @@ export function StudioToolbar() {
     else toast.error('Editor is not ready yet.');
   };
 
+  const [lookbookOpen, setLookbookOpen] = useState(false);
+  const [lookbookUrl, setLookbookUrl] = useState<string | null>(null);
+  const [lookbookShare, setLookbookShare] = useState<string | null>(null);
+  const [lookbookBusy, setLookbookBusy] = useState(false);
+
+  /** Capture a 2x render and composite the editorial lookbook card. */
+  const handleLookbook = async () => {
+    if (!captureScreenshot) return toast.error('Editor is not ready yet.');
+    const hero = captureScreenshot({ supersample: 2, returnDataUrl: true });
+    if (!hero) return toast.error('Could not capture the room.');
+    setLookbookBusy(true);
+    setLookbookUrl(null);
+    setLookbookOpen(true);
+    try {
+      let url: string | null = null;
+      if (user) {
+        const token = (crypto.randomUUID?.() ?? `${Date.now()}${Math.random().toString(36).slice(2)}`).replace(/-/g, '').slice(0, 16);
+        const { error } = await supabase.from('shared_designs').insert({
+          user_id: user.id, scene_data: serialize() as never, title: 'Lookbook Design', share_token: token, is_public: true,
+        });
+        if (!error) url = `${window.location.origin}/shared/${token}`;
+      }
+      setLookbookShare(url);
+      const entries: LookbookEntry[] = roomEntries.map((e) => ({
+        name: e.product.name, finishLabel: getFinish(e.finish)?.label ?? null, price: e.product.price, image: e.product.thumbnailUrl,
+      }));
+      const card = await buildLookbookCard({
+        hero, title: 'My Room Design', room, wallColors, flooringColor: getFlooring(flooringId).color,
+        rugColors: rugs.map((r) => r.color), furniture, entries, shareUrl: url,
+      });
+      setLookbookUrl(card);
+    } catch {
+      toast.error('Could not build the lookbook card.');
+      setLookbookOpen(false);
+    } finally {
+      setLookbookBusy(false);
+    }
+  };
+
   const handleFloorPlan = () => {
     const room = useStudioStore.getState().room;
     const svg = buildFloorPlanSVG(room, furniture);
@@ -288,6 +327,19 @@ export function StudioToolbar() {
           className={collidingCount > 0 ? 'h-4 w-4 text-destructive' : 'h-4 w-4'}
         />
       </Button>
+      <Button
+        variant={auditEnabled ? 'secondary' : 'ghost'}
+        size="sm"
+        className="gap-1.5"
+        title="Check my layout"
+        aria-pressed={auditEnabled}
+        onClick={toggleAudit}
+      >
+        <ScanSearch className="h-4 w-4" /> Check Layout
+        {auditEnabled && (auditIssues.length === 0
+          ? <span className="flex items-center gap-0.5 text-[10px] text-emerald-600"><ShieldCheck className="h-3 w-3" />All Clear</span>
+          : <span className="rounded-full bg-amber-500 px-1.5 text-[10px] font-semibold text-background">{auditIssues.length}</span>)}
+      </Button>
       {measurements.length > 0 && (
         <Button
           variant="ghost"
@@ -324,6 +376,9 @@ export function StudioToolbar() {
       </Button>
       <Button variant="ghost" size="sm" className="gap-1.5" onClick={handleScreenshot}>
         <Camera className="h-4 w-4" /> Screenshot
+      </Button>
+      <Button variant="ghost" size="sm" className="gap-1.5" onClick={handleLookbook}>
+        <BookImage className="h-4 w-4" /> Lookbook Card
       </Button>
       <Button variant="ghost" size="sm" className="gap-1.5" onClick={handleFloorPlan}>
         <MapIcon className="h-4 w-4" /> Floor Plan
@@ -374,7 +429,8 @@ export function StudioToolbar() {
         )}
       </Button>
 
-      <div className="ml-auto">
+      <div className="ml-auto flex items-center gap-1">
+        <BudgetChip entries={roomEntries} onAddAll={buyThisRoom} />
         <Button
           variant="ghost"
           size="icon"
@@ -392,6 +448,36 @@ export function StudioToolbar() {
       </div>
 
       <CartDrawer open={cartOpen} onOpenChange={setCartOpen} />
+
+      <Dialog open={lookbookOpen} onOpenChange={setLookbookOpen}>
+        <DialogContent className="max-w-lg">
+          <DialogHeader>
+            <DialogTitle>Lookbook Card</DialogTitle>
+            <DialogDescription>An editorial card of your room, ready to share.</DialogDescription>
+          </DialogHeader>
+          <div className="flex max-h-[60dvh] justify-center overflow-y-auto rounded-md bg-muted/40 p-2">
+            {lookbookBusy || !lookbookUrl
+              ? <Loader2 className="my-16 h-6 w-6 animate-spin" />
+              : <img src={lookbookUrl} alt="Lookbook card preview" className="w-full rounded-md shadow-card" />}
+          </div>
+          <DialogFooter className="gap-2">
+            <Button
+              variant="outline"
+              disabled={!lookbookShare}
+              title={lookbookShare ? undefined : 'Sign in to create a share link'}
+              onClick={() => { if (lookbookShare) { navigator.clipboard.writeText(lookbookShare); toast.success('Link copied!'); } }}
+            >
+              <Copy className="mr-1.5 h-4 w-4" /> Copy Share Link
+            </Button>
+            <Button
+              disabled={!lookbookUrl}
+              onClick={() => { const a = document.createElement('a'); a.download = `lookbook-${Date.now()}.png`; a.href = lookbookUrl!; a.click(); }}
+            >
+              <ImageDown className="mr-1.5 h-4 w-4" /> Download Image (PNG)
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
 
 
