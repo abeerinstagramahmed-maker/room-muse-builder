@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react';
-import { useParams, useNavigate, Link } from 'react-router-dom';
+import { useEffect, useRef, useState } from 'react';
+import { useParams, useNavigate, Link, useSearchParams } from 'react-router-dom';
 import { Header } from '@/components/layout/Header';
 import { SEOHead } from '@/components/SEOHead';
 import { Button } from '@/components/ui/button';
@@ -25,12 +25,15 @@ interface SharedDesignRow {
 
 export default function SharedDesign() {
   const { token } = useParams<{ token: string }>();
+  const [searchParams] = useSearchParams();
+  const source = searchParams.get('source');
   const navigate = useNavigate();
   const { isAuthenticated } = useAuth();
   const loadScene = useStudioStore((s) => s.loadScene);
 
   const [design, setDesign] = useState<SharedDesignRow | null>(null);
   const [loading, setLoading] = useState(true);
+  const trackedQrToken = useRef<string | null>(null);
 
   useEffect(() => {
     (async () => {
@@ -43,6 +46,12 @@ export default function SharedDesign() {
       setLoading(false);
     })();
   }, [token]);
+
+  useEffect(() => {
+    if (!design || !token || source !== 'lookbook_qr' || trackedQrToken.current === token) return;
+    trackedQrToken.current = token;
+    window.__lovableEvents?.track?.('project.lookbook_qr_opened');
+  }, [design, source, token]);
 
   const handleRemix = async () => {
     if (!design) return;
