@@ -53,7 +53,31 @@ Deno.serve(async (req) => {
     const storeSettings = storeSettingsData?.value as { name: string; supportEmail: string } | null;
     const storeName = storeSettings?.name || 'Roomly';
 
-    const { orderId, type, trackingNumber }: EmailPayload = await req.json();
+    const { orderId, type, trackingNumber: requestedTracking }: EmailPayload = await req.json();
+
+    // Authorize caller: internal service calls and admins can send any email;
+    // a signed-in customer may only trigger the confirmation for their own order.
+    const authHeader = req.headers.get('Authorization') ?? '';
+    const token = authHeader.replace(/^Bearer\s+/i, '');
+    let isPrivileged = token !== '' && token === serviceRoleKey;
+    let callerId: string | null = null;
+    if (!isPrivileged) {
+      if (!token) {
+        return new Response(JSON.stringify({ error: 'Not authenticated' }), { status: 401, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
+      }
+      const { data: { user } } = await supabase.auth.getUser(token);
+      if (!user) {
+        return new Response(JSON.stringify({ error: 'Not authenticated' }), { status: 401, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
+      }
+      callerId = user.id;
+      const { data: isAdmin } = await supabase.rpc('has_role', { _user_id: user.id, _role: 'admin' });
+      isPrivileged = isAdmin === true;
+    }
+
+    const allowedTypes = ['order_confirmation', 'order_shipped', 'order_delivered', 'order_cancelled'];
+    if (type && !allowedTypes.includes(type)) {
+      return new Response(JSON.stringify({ error: 'Invalid type' }), { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
+    }
 
     if (!orderId || !type) {
       return new Response(
@@ -75,6 +99,17 @@ Deno.serve(async (req) => {
         { status: 404, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       );
     }
+
+    if (!isPrivileged && (type !== 'order_confirmation' || order.user_id !== callerId)) {
+      return new Response(
+        JSON.stringify({ error: 'Not allowed' }),
+        { status: 403, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
+
+    const trackingNumber = isPrivileged
+      ? (typeof requestedTracking === 'string' ? requestedTracking.slice(0, 100) : undefined) ?? order.tracking_number ?? undefined
+      : order.tracking_number ?? undefined;
 
     if (!order.contact_email) {
       return new Response(
@@ -120,21 +155,48 @@ Deno.serve(async (req) => {
   } catch (error) {
     console.error('[send-order-email] Error:', error);
     return new Response(
-      JSON.stringify({ error: error instanceof Error ? error.message : 'Unknown error' }),
+      JSON.stringify({ error: 'Could not send email' }),
       { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
     );
   }
 });
 
+function escapeHtml(value: unknown): string {
+  return String(value ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function escapeObject<T extends Record<string, unknown>>(obj: T): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const [k, v] of Object.entries(obj || {})) {
+    if (v !== null && v !== undefined && v !== '') out[k] = escapeHtml(v);
+  }
+  return out;
+}
+
 function buildEmailContent(
   type: string,
   order: any,
-  storeName: string,
-  trackingNumber?: string
+  rawStoreName: string,
+  rawTrackingNumber?: string
 ): { subject: string; html: string } {
-  const orderId = order.id.slice(0, 8).toUpperCase();
-  const shipping = order.shipping_address || {};
-  const items = order.items || [];
+  const orderId = escapeHtml(String(order.id).slice(0, 8).toUpperCase());
+  const storeName = escapeHtml(rawStoreName);
+  const trackingNumber = rawTrackingNumber ? escapeHtml(rawTrackingNumber) : undefined;
+  const shipping = escapeObject(order.shipping_address || {});
+  const items = (order.items || []).map((item: any) => ({
+    ...item,
+    product_name: escapeHtml(item.product_name),
+    product_image: item.product_image && /^https:\/\//.test(item.product_image) ? escapeHtml(item.product_image) : null,
+    selected_color: item.selected_color ? escapeHtml(item.selected_color) : null,
+    selected_finish: item.selected_finish ? escapeHtml(item.selected_finish) : null,
+    quantity: Number(item.quantity) || 0,
+    total_price: Number(item.total_price) || 0,
+  }));
 
   const itemsHtml = items.map((item: any) => `
     <tr>

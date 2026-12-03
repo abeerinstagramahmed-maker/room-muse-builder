@@ -36,13 +36,16 @@ export default function Gallery() {
       .order('created_at', { ascending: false });
     setDesigns((data as GalleryDesign[]) ?? []);
 
-    const { data: likeRows } = await supabase.from('design_likes').select('design_id, user_id');
+    const { data: countRows } = await supabase.rpc('get_design_like_counts');
     const counts: Record<string, number> = {};
-    const mine = new Set<string>();
-    (likeRows ?? []).forEach((r: { design_id: string; user_id: string }) => {
-      counts[r.design_id] = (counts[r.design_id] ?? 0) + 1;
-      if (user && r.user_id === user.id) mine.add(r.design_id);
+    (countRows ?? []).forEach((r: { design_id: string; like_count: number }) => {
+      counts[r.design_id] = Number(r.like_count);
     });
+    const mine = new Set<string>();
+    if (user) {
+      const { data: myRows } = await supabase.from('design_likes').select('design_id').eq('user_id', user.id);
+      (myRows ?? []).forEach((r: { design_id: string | null }) => { if (r.design_id) mine.add(r.design_id); });
+    }
     setLikes(counts);
     setMyLikes(mine);
     setLoading(false);

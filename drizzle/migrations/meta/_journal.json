@@ -8,6 +8,20 @@
       "when": 1793647227151,
       "tag": "0000_add_order_items_selected_finish",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1796296214133,
+      "tag": "0001_tighten_subscriptions_and_public_forms",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796296268912,
+      "tag": "0002_private_design_likes",
+      "breakpoints": true
     }
   ]
 }

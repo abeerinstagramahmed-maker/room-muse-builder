@@ -104,42 +104,13 @@ export function useCheckout() {
 
       if (itemsError) throw itemsError;
 
-      // Try Stripe checkout — apply discount proportionally to product line prices
-      const stripeItems = items.map((item) => ({
-        name: item.selectedFinish
-          ? `${item.product.name} — Finish: ${getFinish(item.selectedFinish)?.label ?? item.selectedFinish}`
-          : item.product.name,
-        price: Math.round(item.product.price * discountRatio * 100) / 100,
-        quantity: item.quantity,
-        image: item.product.images[0] || undefined,
-      }));
-
-      // Add shipping as a line item if applicable
-      if (shipping > 0) {
-        stripeItems.push({
-          name: 'Shipping',
-          price: shipping,
-          quantity: 1,
-          image: undefined,
-        });
-      }
-
-      // Add tax as a line item
-      stripeItems.push({
-        name: 'Tax',
-        price: Math.round(tax * 100) / 100,
-        quantity: 1,
-        image: undefined,
-      });
-
-
+      // Prices, discount, shipping and tax are recalculated on the server.
       const origin = window.location.origin;
       const { data: sessionData, error: sessionError } = await supabase.functions.invoke(
         'create-checkout-session',
         {
           body: {
             orderId: order.id,
-            items: stripeItems,
             successUrl: `${origin}/order-confirmation`,
             cancelUrl: `${origin}/checkout`,
           },

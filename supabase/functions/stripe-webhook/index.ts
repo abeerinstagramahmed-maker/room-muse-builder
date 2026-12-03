@@ -53,19 +53,21 @@ Deno.serve(async (req) => {
 
     let event: Stripe.Event;
 
-    // Verify webhook signature if signing secret is configured
-    if (signature && stripeSettings.webhookSigningSecret) {
-      try {
-        event = stripe.webhooks.constructEvent(body, signature, stripeSettings.webhookSigningSecret);
-      } catch (err) {
-        console.error("Webhook signature verification failed:", err);
-        return new Response(
-          JSON.stringify({ error: "Webhook signature verification failed" }),
-          { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
-        );
-      }
-    } else {
-      event = JSON.parse(body) as Stripe.Event;
+    // Always require a valid Stripe signature
+    if (!stripeSettings.webhookSigningSecret || !signature) {
+      return new Response(
+        JSON.stringify({ error: "Webhook signature required" }),
+        { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+    }
+    try {
+      event = await stripe.webhooks.constructEventAsync(body, signature, stripeSettings.webhookSigningSecret);
+    } catch (err) {
+      console.error("Webhook signature verification failed:", err);
+      return new Response(
+        JSON.stringify({ error: "Webhook signature verification failed" }),
+        { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
     }
 
     switch (event.type) {
