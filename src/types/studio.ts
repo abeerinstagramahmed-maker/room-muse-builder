@@ -35,7 +35,7 @@ export interface ProductCategoryDef {
 }
 
 /** How a placed item attaches to the scene. */
-export type MountType = 'floor' | 'wall';
+export type MountType = 'floor' | 'surface' | 'wall';
 
 /** A furniture instance placed in the scene. */
 export interface PlacedFurniture {
@@ -52,8 +52,10 @@ export interface PlacedFurniture {
   /** Y-axis rotation in radians. */
   rotationY: number;
   scale: number;
-  /** Floor-standing or wall-mounted (art, mirrors, shelves). */
+  /** Floor-standing, tabletop, or wall-mounted (art, mirrors, shelves). */
   mountType?: MountType;
+  /** Instance ID of the tabletop furniture supporting this item. */
+  supportId?: string;
   /** Selected material finish id (fabric, wood or metal variant). */
   finish?: string;
 }

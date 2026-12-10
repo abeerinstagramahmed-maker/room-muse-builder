@@ -16,6 +16,8 @@ import {
 } from '@/lib/studioConstants';
 import { RoomTemplate, makeWallColors } from '@/lib/roomTemplates';
 import { CameraView } from '@/lib/studioCamera';
+import { itemsIntersect3D } from '@/lib/clearanceAudit';
+import { surfacePlacementAt } from '@/lib/placement';
 
 export type TransformMode = 'translate' | 'rotate';
 
@@ -53,24 +55,13 @@ export interface Measurement {
   b: [number, number, number];
 }
 
-/** Axis-aligned footprint overlap test between two floor items. */
-function footprintsOverlap(a: PlacedFurniture, b: PlacedFurniture): boolean {
-  const halfA = [(a.size[0] * a.scale) / 2, (a.size[2] * a.scale) / 2];
-  const halfB = [(b.size[0] * b.scale) / 2, (b.size[2] * b.scale) / 2];
-  const dx = Math.abs(a.position[0] - b.position[0]);
-  const dz = Math.abs(a.position[2] - b.position[2]);
-  // Small tolerance so touching edges do not count as a collision.
-  const tol = 0.02;
-  return dx < halfA[0] + halfB[0] - tol && dz < halfA[1] + halfB[1] - tol;
-}
-
 /** Returns instanceIds of floor items whose footprints overlap another item. */
 function computeCollisions(furniture: PlacedFurniture[]): string[] {
   const floor = furniture.filter((f) => f.mountType !== 'wall');
   const hits = new Set<string>();
   for (let i = 0; i < floor.length; i++) {
     for (let j = i + 1; j < floor.length; j++) {
-      if (footprintsOverlap(floor[i], floor[j])) {
+      if (itemsIntersect3D(floor[i], floor[j])) {
         hits.add(floor[i].instanceId);
         hits.add(floor[j].instanceId);
       }
@@ -312,27 +303,30 @@ export const useStudioStore = create<StudioState>((set, get) => {
       if (!original) return;
       record();
       const id = newInstanceId();
-      set((s) => ({
-        furniture: [
-          ...s.furniture,
-          {
-            ...original,
-            instanceId: id,
-            position: [
-              original.position[0] + 1,
-              original.position[1],
-              original.position[2] + 1,
-            ],
-          },
-        ],
-        selectedId: id,
-      }));
+      set((s) => {
+        const duplicate: PlacedFurniture = {
+          ...original,
+          instanceId: id,
+          position: [original.position[0] + 0.5, original.position[1], original.position[2] + 0.5],
+        };
+        if (original.mountType === 'surface') {
+          const placement = surfacePlacementAt(duplicate.position[0], duplicate.position[2], duplicate, s.furniture, s.room.height);
+          duplicate.mountType = placement ? 'surface' : 'floor';
+          duplicate.supportId = placement?.supportId;
+          duplicate.position = placement?.position ?? [duplicate.position[0], 0, duplicate.position[2]];
+        }
+        return { furniture: [...s.furniture, duplicate], selectedId: id };
+      });
     },
 
     deleteFurniture: (instanceId) => {
       record();
       set((s) => {
-        const furniture = s.furniture.filter((f) => f.instanceId !== instanceId);
+        const furniture = s.furniture
+          .filter((f) => f.instanceId !== instanceId)
+          .map((f) => f.supportId === instanceId
+            ? { ...f, mountType: 'floor' as const, supportId: undefined, position: [f.position[0], 0, f.position[2]] as [number, number, number] }
+            : f);
         return {
           furniture,
           selectedId: s.selectedId === instanceId ? null : s.selectedId,

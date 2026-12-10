@@ -48,6 +48,17 @@ function overlaps(a: Box, b: Box): boolean {
   return a.x0 < b.x1 - tol && b.x0 < a.x1 - tol && a.z0 < b.z1 - tol && b.z0 < a.z1 - tol;
 }
 
+/** True when two non-wall items overlap in all three world-space dimensions. */
+export function itemsIntersect3D(a: PlacedFurniture, b: PlacedFurniture): boolean {
+  if (!overlaps(footprintBox(a), footprintBox(b))) return false;
+  const aBottom = a.position[1] ?? 0;
+  const bBottom = b.position[1] ?? 0;
+  const aTop = aBottom + a.size[1] * a.scale;
+  const bTop = bBottom + b.size[1] * b.scale;
+  const tolerance = 0.02;
+  return aBottom < bTop - tolerance && bBottom < aTop - tolerance;
+}
+
 /** World-space clearance rectangle a door swings through or a window sits in. */
 export function openingRect(opening: WallOpening, room: RoomDimensions): Box {
   const W = room.width / 2;
@@ -81,20 +92,21 @@ export function auditLayout(
   room: RoomDimensions,
 ): AuditIssue[] {
   const issues: AuditIssue[] = [];
-  const floorItems = furniture.filter((f) => f.mountType !== 'wall');
+  const placedItems = furniture.filter((f) => f.mountType !== 'wall');
+  const floorItems = furniture.filter((f) => f.mountType === 'floor' || f.mountType == null);
   const boxes = new Map<string, Box>();
-  for (const f of floorItems) boxes.set(f.instanceId, footprintBox(f));
+  for (const f of placedItems) boxes.set(f.instanceId, footprintBox(f));
 
   let n = 0;
   const id = () => `audit_${++n}`;
 
-  for (let i = 0; i < floorItems.length; i++) {
-    for (let j = i + 1; j < floorItems.length; j++) {
-      const a = floorItems[i];
-      const b = floorItems[j];
+  for (let i = 0; i < placedItems.length; i++) {
+    for (let j = i + 1; j < placedItems.length; j++) {
+      const a = placedItems[i];
+      const b = placedItems[j];
       const ba = boxes.get(a.instanceId)!;
       const bb = boxes.get(b.instanceId)!;
-      if (overlaps(ba, bb)) {
+      if (itemsIntersect3D(a, b)) {
         issues.push({
           id: id(),
           kind: 'collision',
@@ -104,7 +116,16 @@ export function auditLayout(
         });
         continue;
       }
-      // Walkway check: seating paired with a table needs MIN_WALKWAY_FT.
+    }
+  }
+
+  for (let i = 0; i < floorItems.length; i++) {
+    for (let j = i + 1; j < floorItems.length; j++) {
+      const a = floorItems[i];
+      const b = floorItems[j];
+      const ba = boxes.get(a.instanceId)!;
+      const bb = boxes.get(b.instanceId)!;
+      if (itemsIntersect3D(a, b)) continue;
       const seatTable = (SEATING.test(a.category ?? a.name) && TABLE.test(b.category ?? b.name)) ||
         (SEATING.test(b.category ?? b.name) && TABLE.test(a.category ?? a.name));
       if (!seatTable) continue;
