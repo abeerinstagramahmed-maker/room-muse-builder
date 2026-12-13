@@ -7,7 +7,7 @@ import { ProceduralFurniture } from './ProceduralFurniture';
 import { clampToFloor } from '@/lib/roomLayout';
 import { resolveModelUrl } from '@/lib/curatedModels';
 import { getFinish } from '@/lib/finishes';
-import { snapToNeighbors } from '@/lib/placement';
+import { snapToNeighbors, surfacePlacementAt, wallPlacementForPoint } from '@/lib/placement';
 import { FloatingHUD } from './FloatingHUD';
 
 interface Props {
@@ -84,11 +84,24 @@ export function FurnitureItem({ item }: Props) {
   const commitTransform = () => {
     const g = groupRef.current;
     if (!g) return;
-    // Floor items stay on the ground; wall items keep their height.
-    const y = isWall ? g.position.y : Math.max(0, g.position.y);
-    g.position.y = y;
+    const { room, furniture, snapEnabled: snap } = useStudioStore.getState();
+    let mountType: PlacedFurniture['mountType'] = item.mountType === 'surface' ? 'surface' : 'floor';
+    let supportId: string | undefined;
+    let y = isWall ? g.position.y : 0;
+    if (isWall) {
+      const placement = wallPlacementForPoint(
+        [g.position.x, g.position.y, g.position.z],
+        { size: [item.size[0], item.size[1], item.size[2]], scale: g.scale.x },
+        room,
+        Infinity,
+      );
+      if (placement) {
+        g.position.set(...placement.position);
+        g.rotation.y = placement.rotationY;
+        y = placement.position[1];
+      }
+    }
     if (!isWall) {
-      const { room, furniture, snapEnabled: snap } = useStudioStore.getState();
       if (snap && transformMode === 'translate') {
         const r = snapToNeighbors(g.position.x, g.position.z, item.instanceId, furniture);
         g.position.x = r.x;
@@ -98,11 +111,23 @@ export function FurnitureItem({ item }: Props) {
       const [x, z] = clampToFloor(g.position.x, g.position.z, room, [item.size[0] * g.scale.x / 2, item.size[2] * g.scale.x / 2]);
       g.position.x = x;
       g.position.z = z;
+      const surface = surfacePlacementAt(x, z, { ...item, scale: g.scale.x }, furniture, room.height);
+      if (surface) {
+        g.position.set(...surface.position);
+        mountType = 'surface';
+        supportId = surface.supportId;
+      } else {
+        g.position.y = 0;
+        mountType = 'floor';
+      }
+      y = g.position.y;
     }
     updateFurniture(item.instanceId, {
       position: [g.position.x, y, g.position.z],
       rotationY: g.rotation.y,
       scale: g.scale.x,
+      mountType,
+      supportId,
     });
   };
 

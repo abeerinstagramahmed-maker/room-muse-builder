@@ -6,13 +6,24 @@ import { getDraggedProduct } from '@/lib/catalogDrag';
 import { productSize } from '@/hooks/useStudioProducts';
 import { mountTypeForCategory } from '@/lib/studioConstants';
 import { clampToFloor } from '@/lib/roomLayout';
+import { surfacePlacementAt, wallPlacementFromRay } from '@/lib/placement';
 
 const plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+interface DropGhost {
+  x: number;
+  y: number;
+  z: number;
+  w: number;
+  h: number;
+  d: number;
+  rotationY: number;
+  wall: boolean;
+}
 
-/** Lets catalog cards be dropped straight onto the floor, with a footprint preview under the cursor. */
+/** Drops catalog products onto the floor, tabletops, or the nearest wall under the cursor. */
 export function DropBridge() {
   const { gl, camera } = useThree();
-  const [ghost, setGhost] = useState<{ x: number; z: number; w: number; d: number } | null>(null);
+  const [ghost, setGhost] = useState<DropGhost | null>(null);
 
   useEffect(() => {
     const el = gl.domElement;
@@ -30,9 +41,25 @@ export function DropBridge() {
       if (e.dataTransfer) e.dataTransfer.dropEffect = 'copy';
       const pt = toFloor(e);
       if (!pt) return;
-      const [w, , d] = productSize(p);
+      const size = productSize(p);
+      if (mountTypeForCategory(p.category) === 'wall') {
+        const wallSize: [number, number, number] = [size[0], size[1], 0.15];
+        const placement = wallPlacementFromRay(
+          [ray.ray.origin.x, ray.ray.origin.y, ray.ray.origin.z],
+          [ray.ray.direction.x, ray.ray.direction.y, ray.ray.direction.z],
+          { size: wallSize, scale: 1 },
+          useStudioStore.getState().room,
+        );
+        if (placement) setGhost({ x: placement.position[0], y: placement.position[1], z: placement.position[2], w: size[0], h: size[1], d: 0.04, rotationY: placement.rotationY, wall: true });
+        else setGhost(null);
+        return;
+      }
+      const [w, , d] = size;
       const [x, z] = clampToFloor(pt.x, pt.z, useStudioStore.getState().room, [w / 2, d / 2]);
-      setGhost({ x, z, w, d });
+      const { furniture, room } = useStudioStore.getState();
+      const candidate = { name: p.name, category: p.category, size, scale: 1, rotationY: 0, mountType: 'floor' as const };
+      const surface = surfacePlacementAt(x, z, candidate, furniture, room.height);
+      setGhost({ x, y: surface?.position[1] ?? 0, z, w, h: size[1], d, rotationY: 0, wall: false });
     };
     const leave = () => setGhost(null);
     const drop = (e: DragEvent) => {
@@ -45,12 +72,19 @@ export function DropBridge() {
       const size = productSize(p);
       const base = { productId: p.id, name: p.name, category: p.category, modelUrl: p.modelUrl, rotationY: 0, scale: 1 };
       if (mountTypeForCategory(p.category) === 'wall') {
-        const x = Math.max(-room.width / 2 + size[0] / 2, Math.min(room.width / 2 - size[0] / 2, pt?.x ?? 0));
-        addFurniture({ ...base, size: [size[0], size[1], 0.15], position: [x, Math.max(2.5, room.height * 0.55), -(room.depth / 2 - 0.12)], mountType: 'wall' });
+        const placement = wallPlacementFromRay(
+          [ray.ray.origin.x, ray.ray.origin.y, ray.ray.origin.z],
+          [ray.ray.direction.x, ray.ray.direction.y, ray.ray.direction.z],
+          { size: [size[0], size[1], 0.15], scale: 1 },
+          room,
+        );
+        if (placement) addFurniture({ ...base, size: [size[0], size[1], 0.15], position: placement.position, rotationY: placement.rotationY, mountType: 'wall' });
         return;
       }
       const [x, z] = clampToFloor(pt?.x ?? 0, pt?.z ?? 0, room, [size[0] / 2, size[2] / 2]);
-      addFurniture({ ...base, size, position: [x, 0, z], mountType: 'floor' });
+      const item = { ...base, size, position: [x, 0, z] as [number, number, number], rotationY: 0, scale: 1, mountType: 'floor' as const };
+      const surface = surfacePlacementAt(x, z, item, useStudioStore.getState().furniture, room.height);
+      addFurniture({ ...item, position: surface?.position ?? item.position, mountType: surface ? 'surface' : 'floor', supportId: surface?.supportId });
     };
     el.addEventListener('dragover', over);
     el.addEventListener('dragleave', leave);
@@ -63,8 +97,16 @@ export function DropBridge() {
   }, [gl, camera]);
 
   if (!ghost) return null;
+  if (ghost.wall) {
+    return (
+      <mesh position={[ghost.x, ghost.y, ghost.z]} rotation={[0, ghost.rotationY, 0]}>
+        <planeGeometry args={[ghost.w, ghost.h]} />
+        <meshBasicMaterial color="#f59e0b" transparent opacity={0.45} depthWrite={false} side={THREE.DoubleSide} />
+      </mesh>
+    );
+  }
   return (
-    <mesh position={[ghost.x, 0.03, ghost.z]} rotation={[-Math.PI / 2, 0, 0]}>
+    <mesh position={[ghost.x, ghost.y + 0.03, ghost.z]} rotation={[-Math.PI / 2, 0, 0]}>
       <planeGeometry args={[ghost.w, ghost.d]} />
       <meshBasicMaterial color="#f59e0b" transparent opacity={0.45} depthWrite={false} />
     </mesh>

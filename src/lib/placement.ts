@@ -126,7 +126,8 @@ export function wallPlacementFromRay(
 const SURFACE_ACCESSORY = /decor|plant|lamp|lighting|vase|bowl|tray|candle|clock|sculpture|ornament|accessor|bookend/i;
 const SURFACE_SUPPORT = /table|desk|nightstand|side table|end table|dresser|console|sideboard|credenza|cabinet|shelf/i;
 
-type SurfaceShape = Pick<PlacedFurniture, 'name' | 'category' | 'size' | 'scale' | 'rotationY' | 'mountType'>;
+type SurfaceShape = Pick<PlacedFurniture, 'name' | 'category' | 'size' | 'scale' | 'rotationY' | 'mountType'> &
+  Partial<Pick<PlacedFurniture, 'instanceId'>>;
 
 /** Identifies compact catalog items that can realistically sit on a tabletop. */
 export function isSurfaceAccessory(item: SurfaceShape): boolean {
@@ -160,7 +161,7 @@ export function surfacePlacementAt(
   const [itemHalfX, itemHalfZ] = footprintHalfExtents(item);
   const candidates = others
     .filter((other) => {
-      if (other.instanceId === (item as PlacedFurniture).instanceId || other.mountType === 'wall') return false;
+      if (other.instanceId === item.instanceId || other.mountType === 'wall' || other.mountType === 'surface') return false;
       const text = `${other.name} ${other.category ?? ''}`;
       if (!SURFACE_SUPPORT.test(text)) return false;
       const top = other.position[1] + other.size[1] * other.scale;
