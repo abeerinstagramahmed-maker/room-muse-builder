@@ -20,3 +20,8 @@
 - [x] Selected furniture finish travels through cart, checkout, order record and confirmation email.
 - [x] Saved scenes share a public preview link from the Load Scene dialog (/shared/:token).
 - [ ] Signed-in check of checkout finish lines, Buy This Room finishes and the saved-scene share button. Blocker: preview sign-in required.
+# Studio precision round
+- [x] Stack compact accessories on table, desk, nightstand, dresser, console, and cabinet surfaces; preserve parent movement and release to floor when moved off.
+- [x] Magnetically snap wall-mounted products to the wall hit by drag and auto-orient during transform, including L-shaped inner walls.
+- [ ] Visual verification in the signed-in Studio. Blocker: preview sign-in required.
+- [ ] Ambient-occlusion lighting upgrade and high-fidelity catalog GLBs deferred for a later round.

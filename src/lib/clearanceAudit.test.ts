@@ -6,6 +6,7 @@ import {
   nudgeFix,
   openingRect,
   MIN_WALKWAY_FT,
+  itemsIntersect3D,
 } from './clearanceAudit';
 import { PlacedFurniture, RoomDimensions, WallOpening } from '@/types/studio';
 
@@ -37,6 +38,20 @@ describe('footprintBox', () => {
     const b = footprintBox(item({ position: [0, 0, 0], size: [4, 2, 2], rotationY: Math.PI / 2 }));
     expect(b.x1 - b.x0).toBeCloseTo(2);
     expect(b.z1 - b.z0).toBeCloseTo(4);
+  });
+});
+
+describe('3D collision checks', () => {
+  it('does not treat a tabletop item touching its support as a collision', () => {
+    const table = item({ name: 'Coffee Table', category: 'Coffee Table', size: [4, 1.5, 3] });
+    const decor = item({ name: 'Table Lamp', category: 'Decor', mountType: 'surface', supportId: table.instanceId, position: [0, 1.5, 0], size: [1, 1.5, 1] });
+    expect(itemsIntersect3D(table, decor)).toBe(false);
+  });
+
+  it('still detects furniture that overlaps in all three dimensions', () => {
+    const a = item({ position: [0, 0, 0] });
+    const b = item({ position: [0.5, 0, 0.5] });
+    expect(itemsIntersect3D(a, b)).toBe(true);
   });
 });
 

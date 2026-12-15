@@ -149,7 +149,7 @@ export function FurnitureItem({ item }: Props) {
         </mesh>
       )}
       {isColliding && (
-        <mesh position={[0, item.size[1] / 2, 0]}>
+        <mesh position={[0, item.position[1] + item.size[1] * item.scale / 2, 0]}>
           <boxGeometry args={[item.size[0] * item.scale, item.size[1] * item.scale, item.size[2] * item.scale]} />
           <meshBasicMaterial color="#ef4444" transparent opacity={0.18} depthWrite={false} />
         </mesh>

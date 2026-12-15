@@ -40,7 +40,6 @@ export function DropBridge() {
       e.preventDefault();
       if (e.dataTransfer) e.dataTransfer.dropEffect = 'copy';
       const pt = toFloor(e);
-      if (!pt) return;
       const size = productSize(p);
       if (mountTypeForCategory(p.category) === 'wall') {
         const wallSize: [number, number, number] = [size[0], size[1], 0.15];
@@ -52,6 +51,10 @@ export function DropBridge() {
         );
         if (placement) setGhost({ x: placement.position[0], y: placement.position[1], z: placement.position[2], w: size[0], h: size[1], d: 0.04, rotationY: placement.rotationY, wall: true });
         else setGhost(null);
+        return;
+      }
+      if (!pt) {
+        setGhost(null);
         return;
       }
       const [w, , d] = size;
@@ -81,6 +84,7 @@ export function DropBridge() {
         if (placement) addFurniture({ ...base, size: [size[0], size[1], 0.15], position: placement.position, rotationY: placement.rotationY, mountType: 'wall' });
         return;
       }
+      if (!pt) return;
       const [x, z] = clampToFloor(pt?.x ?? 0, pt?.z ?? 0, room, [size[0] / 2, size[2] / 2]);
       const item = { ...base, size, position: [x, 0, z] as [number, number, number], rotationY: 0, scale: 1, mountType: 'floor' as const };
       const surface = surfacePlacementAt(x, z, item, useStudioStore.getState().furniture, room.height);

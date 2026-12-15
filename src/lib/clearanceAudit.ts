@@ -144,14 +144,14 @@ export function auditLayout(
 
   for (const o of openings) {
     const rect = openingRect(o, room);
-    for (const f of floorItems) {
+    for (const f of placedItems) {
       const b = boxes.get(f.instanceId)!;
       if (!overlaps(b, rect)) continue;
       const isWindow = o.type === 'window' || o.type === 'wide-window';
       if (isWindow) {
-        // Only tall pieces can block a window opening above the floor.
+        const bottom = f.position[1] ?? 0;
         const top = (f.position[1] ?? 0) + f.size[1] * f.scale;
-        if (top <= o.sill) continue;
+        if (top <= o.sill || bottom >= o.sill + o.height) continue;
         issues.push({
           id: id(),
           kind: 'window',
@@ -160,6 +160,7 @@ export function auditLayout(
           anchor: [f.position[0], f.position[2]],
         });
       } else {
+        if (f.mountType === 'surface') continue;
         issues.push({
           id: id(),
           kind: 'door',

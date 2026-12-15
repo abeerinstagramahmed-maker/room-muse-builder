@@ -289,9 +289,39 @@ export const useStudioStore = create<StudioState>((set, get) => {
 
     updateFurniture: (instanceId, patch) =>
       set((s) => {
-        const furniture = s.furniture.map((f) =>
-          f.instanceId === instanceId ? { ...f, ...patch } : f,
-        );
+        const previousSupport = s.furniture.find((f) => f.instanceId === instanceId);
+        if (!previousSupport) return {};
+        const updatedSupport = { ...previousSupport, ...patch };
+        const dx = updatedSupport.position[0] - previousSupport.position[0];
+        const dy = updatedSupport.position[1] - previousSupport.position[1];
+        const dz = updatedSupport.position[2] - previousSupport.position[2];
+        const dRotation = updatedSupport.rotationY - previousSupport.rotationY;
+        const cos = Math.cos(dRotation);
+        const sin = Math.sin(dRotation);
+        let furniture = s.furniture.map((f) => {
+          if (f.instanceId === instanceId) return updatedSupport;
+          if (f.supportId !== instanceId) return f;
+          const relX = f.position[0] - previousSupport.position[0];
+          const relZ = f.position[2] - previousSupport.position[2];
+          return {
+            ...f,
+            position: [
+              updatedSupport.position[0] + cos * relX + sin * relZ,
+              f.position[1] + dy,
+              updatedSupport.position[2] - sin * relX + cos * relZ,
+            ] as [number, number, number],
+            rotationY: f.rotationY + dRotation,
+          };
+        });
+        for (const child of furniture.filter((f) => f.supportId === instanceId)) {
+          const placement = surfacePlacementAt(child.position[0], child.position[2], child, furniture, s.room.height);
+          furniture = furniture.map((f) => {
+            if (f.instanceId !== child.instanceId) return f;
+            return placement
+              ? { ...f, ...placement, mountType: 'surface', supportId: placement.supportId }
+              : { ...f, mountType: 'floor', supportId: undefined, position: [f.position[0], 0, f.position[2]] };
+          });
+        }
         return {
           furniture,
           collidingIds: s.collisionEnabled ? computeCollisions(furniture) : [],
